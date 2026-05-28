@@ -247,7 +247,8 @@
       </div>
     </div>
 
-    <div class="form-section">Vehicle &amp; person refueled</div>
+    <div class="form-section" id="section-vehicle-person">Vehicle &amp; person refueled</div>
+    <div id="vehicle-person-block">
     <div class="form-row">
       <div class="form-group">
         <label>Vehicle *</label>
@@ -293,8 +294,10 @@
       </div>
       <div class="form-group"></div>
     </div>
+    </div>
 
-    <div class="form-section">Meter readings</div>
+    <div class="form-section" id="section-meter">Meter readings</div>
+    <div id="meter-block">
     <div class="form-row">
       <div class="form-group">
         <label>Meter start (L) *</label>
@@ -318,6 +321,7 @@
         <input type="number" id="e-subtotal" inputmode="decimal" placeholder="4-digit reading">
         <span class="hint">Optional cross-check</span>
       </div>
+    </div>
     </div>
 
     <div class="form-section">Bowser refuel</div>
@@ -807,6 +811,12 @@ function onManualAmount() {
 function toggleRefuel() {
   const on = document.getElementById('e-refuel-toggle').checked;
   document.getElementById('refuel-sub').style.display = on ? 'block' : 'none';
+  // When bowser refuel is ticked: hide vehicle/person/meter — not needed
+  const hide = on ? 'none' : 'block';
+  document.getElementById('section-vehicle-person').style.display = hide;
+  document.getElementById('vehicle-person-block').style.display = hide;
+  document.getElementById('section-meter').style.display = hide;
+  document.getElementById('meter-block').style.display = hide;
   if (on) setRefuelQty('full');
 }
 
@@ -858,14 +868,15 @@ function saveEntry() {
     }
   }
 
+  const refuelOnCheck = document.getElementById('e-refuel-toggle').checked;
   if (!date) { toast('Please enter a date', true); return; }
-  if (!vehicle) { toast('Please select a vehicle', true); return; }
-  if (!person) { toast('Please select a person', true); return; }
+  if (!refuelOnCheck && !vehicle) { toast('Please select a vehicle', true); return; }
+  if (!refuelOnCheck && !person) { toast('Please select a person', true); return; }
 
-  const meterStart = document.getElementById('e-start').value;
-  const meterEnd = document.getElementById('e-end').value;
-  const amount = document.getElementById('e-amount').value;
-  const refuelOn = document.getElementById('e-refuel-toggle').checked;
+  const meterStart = refuelOnCheck ? '' : document.getElementById('e-start').value;
+  const meterEnd = refuelOnCheck ? '' : document.getElementById('e-end').value;
+  const amount = refuelOnCheck ? '' : document.getElementById('e-amount').value;
+  const refuelOn = refuelOnCheck;
 
   const entry = {
     id: uid(),
@@ -906,6 +917,11 @@ function clearEntryForm() {
   document.getElementById('other-vehicle-row').style.display = 'none';
   document.getElementById('other-person-row').style.display = 'none';
   document.getElementById('e-amount').classList.add('auto-field');
+  // Restore vehicle/person/meter sections
+  document.getElementById('section-vehicle-person').style.display = 'block';
+  document.getElementById('vehicle-person-block').style.display = 'block';
+  document.getElementById('section-meter').style.display = 'block';
+  document.getElementById('meter-block').style.display = 'block';
   renderPersonSelect();
   renderVehicleSelect();
   autoFillMeterStart();
