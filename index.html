@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Fuel Log – River Estate</title>
+<style>
+  :root {
+    --brown-dark: #2C1A0E;
+    --brown-mid: #5C3317;
+    --brown-light: #8B5E3C;
+    --brown-pale: #F5EDE4;
+    --amber: #D4860A;
+    --amber-pale: #FDF3E3;
+    --red: #C0392B;
+    --red-pale: #FDECEA;
+    --blue: #1A6B9A;
+    --blue-pale: #E8F4FB;
+    --green: #2D6A3F;
+    --text: #1C1C1E;
+    --text-mid: #4A4A4A;
+    --text-muted: #888;
+    --border: #DDD;
+    --bg: #F5F0EB;
+    --white: #FFF;
+    --radius: 10px;
+    --shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); font-size: 15px; min-height: 100vh; }
+
+  /* TOP BAR */
+  .topbar { background: var(--brown-dark); color: #fff; padding: 0 16px; height: 56px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+  .topbar-title { font-size: 17px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .topbar-sub { font-size: 11px; opacity: 0.6; font-weight: 400; }
+  .topbar-actions { display: flex; gap: 8px; align-items: center; }
+  .sheets-badge { font-size: 11px; padding: 3px 9px; border-radius: 20px; font-weight: 600; background: rgba(255,255,255,0.15); color: #fff; cursor: pointer; }
+  .sheets-badge.connected { background: #27AE60; }
+
+  /* BOTTOM NAV */
+  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--white); border-top: 1px solid var(--border); display: flex; z-index: 100; padding-bottom: env(safe-area-inset-bottom); }
+  .nav-btn { flex: 1; padding: 10px 4px 8px; border: none; background: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--text-muted); font-size: 10px; font-weight: 500; }
+  .nav-btn.active { color: var(--brown-mid); }
+  .nav-icon { font-size: 22px; line-height: 1; }
+
+  /* MAIN CONTENT */
+  .page { display: none; padding: 16px 16px 100px; max-width: 680px; margin: 0 auto; }
+  .page.active { display: block; }
+
+  /* CARDS */
+  .card { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; margin-bottom: 14px; }
+  .card-title { font-size: 13px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px; }
+
+  /* STATS ROW */
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .stat-card { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 14px 14px; position: relative; overflow: hidden; }
+  .stat-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background: var(--brown-mid); }
+  .stat-label { font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+  .stat-val { font-size: 28px; font-weight: 800; color: var(--text); line-height: 1; }
+  .stat-unit { font-size: 12px; color: var(--text-muted); margin-top: 3px; font-weight: 500; }
+
+  /* SINGLE BOWSER TANK CARD */
+  .tank-card-single { border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px 18px 18px; position: relative; overflow: hidden; margin-bottom: 14px; background: linear-gradient(135deg, #2C1A0E 0%, #5C3317 60%, #8B5E3C 100%); color: #fff; }
+  .tank-card-label { font-size: 12px; font-weight: 700; opacity: 0.75; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+  .tank-card-val { font-size: 42px; font-weight: 900; line-height: 1; margin-bottom: 2px; }
+  .tank-card-unit { font-size: 13px; font-weight: 600; opacity: 0.7; margin-bottom: 14px; }
+  .tank-track { height: 10px; background: rgba(255,255,255,0.2); border-radius: 999px; overflow: hidden; }
+  .tank-fill { height: 100%; border-radius: 999px; background: rgba(255,255,255,0.85); transition: width 0.6s cubic-bezier(0.4,0,0.2,1); }
+  .tank-fill.warn { background: #FF6B6B; }
+  .tank-card-pct { font-size: 12px; font-weight: 600; opacity: 0.65; margin-top: 6px; text-align: right; }
+
+  /* QUICK ACTION */
+  .quick-action { background: var(--brown-mid); color: #fff; border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+  .quick-action:active { opacity: 0.85; }
+  .quick-action-left { display: flex; flex-direction: column; gap: 2px; }
+  .quick-action-title { font-size: 15px; font-weight: 700; }
+  .quick-action-sub { font-size: 12px; opacity: 0.75; }
+  .quick-action-icon { font-size: 28px; }
+
+  /* ACTIVITY ROW */
+  .activity-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .activity-card { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px; text-align: center; }
+  .activity-icon { font-size: 24px; margin-bottom: 6px; }
+  .activity-val { font-size: 22px; font-weight: 800; color: var(--text); }
+  .activity-label { font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; margin-top: 2px; }
+
+  /* FORM */
+  .form-section { font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin: 18px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .form-row.single { grid-template-columns: 1fr; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group label { font-size: 12px; font-weight: 600; color: var(--text-mid); }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%; padding: 11px 12px; border: 1.5px solid var(--border); border-radius: 8px;
+    font-size: 15px; font-family: inherit; color: var(--text); background: var(--white);
+    -webkit-appearance: none; appearance: none;
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    outline: none; border-color: var(--brown-mid); box-shadow: 0 0 0 3px rgba(92,51,23,0.12);
+  }
+  .form-group textarea { resize: vertical; min-height: 70px; }
+  .auto-field { background: var(--brown-pale) !important; font-weight: 600; color: var(--brown-dark) !important; }
+  .hint { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+  /* REFUEL TOGGLE */
+  .refuel-box { background: var(--amber-pale); border: 1.5px solid #F0C060; border-radius: var(--radius); padding: 13px 14px; margin-bottom: 10px; }
+  .toggle-row { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .toggle-row input[type=checkbox] { width: 20px; height: 20px; cursor: pointer; accent-color: var(--amber); }
+  .toggle-label { font-size: 14px; font-weight: 600; color: var(--amber); }
+  .refuel-sub { display: none; margin-top: 12px; }
+  .refuel-qty-btn { flex: 1; padding: 9px 4px; border-radius: 8px; border: 1.5px solid #F0C060; background: #fff; font-size: 13px; font-weight: 600; color: var(--amber); cursor: pointer; transition: all 0.15s; }
+  .refuel-qty-btn.active { background: var(--amber); color: #fff; border-color: var(--amber); }
+
+  /* BUTTONS */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 12px 20px; border-radius: 8px; font-size: 15px; font-weight: 600; border: none; cursor: pointer; transition: opacity 0.15s; }
+  .btn:active { opacity: 0.75; }
+  .btn-primary { background: var(--brown-mid); color: #fff; width: 100%; margin-top: 6px; }
+  .btn-secondary { background: var(--bg); color: var(--text-mid); border: 1.5px solid var(--border); }
+  .btn-danger { background: var(--red-pale); color: var(--red); border: 1.5px solid #F5B7B1; }
+  .btn-row { display: flex; gap: 10px; }
+  .btn-row .btn { flex: 1; }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); background: var(--brown-dark); color: #fff; padding: 11px 20px; border-radius: 999px; font-size: 14px; font-weight: 500; z-index: 999; white-space: nowrap; box-shadow: 0 4px 16px rgba(0,0,0,0.2); opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+  .toast.show { opacity: 1; }
+  .toast.err { background: var(--red); }
+
+  /* LOG LIST */
+  .log-entry { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); padding: 13px 14px; margin-bottom: 10px; border-left: 4px solid var(--brown-mid); cursor: pointer; }
+  .log-entry.incomplete { border-left-color: var(--red); background: var(--red-pale); }
+  .log-entry-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+  .log-vehicle { font-size: 15px; font-weight: 700; }
+  .log-amount { font-size: 17px; font-weight: 800; color: var(--brown-mid); }
+  .log-meta { font-size: 12px; color: var(--text-muted); display: flex; gap: 10px; flex-wrap: wrap; }
+  .log-pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+  .pill-bowser { background: var(--brown-pale); color: var(--brown-dark); }
+  .pill-warn { background: var(--red-pale); color: var(--red); }
+
+  /* FILTER BAR */
+  .filter-bar { display: flex; gap: 8px; margin-bottom: 14px; overflow-x: auto; padding-bottom: 2px; }
+  .filter-btn { flex-shrink: 0; padding: 7px 14px; border-radius: 999px; border: 1.5px solid var(--border); background: var(--white); font-size: 13px; font-weight: 500; cursor: pointer; color: var(--text-mid); }
+  .filter-btn.active { background: var(--brown-dark); color: #fff; border-color: var(--brown-dark); }
+
+  /* SUMMARY TABLE */
+  .sum-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .sum-table th { text-align: left; padding: 8px 10px; background: var(--bg); font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .sum-table td { padding: 10px 10px; border-bottom: 1px solid var(--border); }
+  .sum-table tr:last-child td { border-bottom: none; }
+
+  /* SETTINGS */
+  .settings-row { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--border); }
+  .settings-row:last-child { border-bottom: none; }
+  .settings-label { font-size: 14px; font-weight: 600; }
+  .settings-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+  /* MODAL */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200; align-items: flex-end; justify-content: center; }
+  .modal-overlay.show { display: flex; }
+  .modal { background: var(--white); border-radius: 20px 20px 0 0; padding: 20px 16px 40px; width: 100%; max-width: 680px; max-height: 92vh; overflow-y: auto; }
+  .modal-handle { width: 40px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 18px; }
+
+  /* EMPTY STATE */
+  .empty { text-align: center; padding: 40px 20px; color: var(--text-muted); }
+  .empty-icon { font-size: 44px; margin-bottom: 10px; }
+  .empty-text { font-size: 15px; font-weight: 500; }
+  .empty-sub { font-size: 13px; margin-top: 4px; }
+
+  /* SECTION HEADER */
+  .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .section-title { font-size: 17px; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-title">
+    <span>🌿</span>
+    <div>
+      <div>River Estate Fuel Log</div>
+      <div class="topbar-sub">Game Farm</div>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <span class="sheets-badge" id="sheets-badge" onclick="showPage('settings')">● Sheets</span>
+  </div>
+</div>
+
+<!-- PAGES -->
+
+<!-- HOME / DASHBOARD -->
+<div class="page active" id="page-home">
+  <div style="padding-top:12px">
+
+    <!-- Single bowser tank card -->
+    <div class="tank-card-single">
+      <div class="tank-card-label">Bowser — 2000L Capacity</div>
+      <div class="tank-card-val" id="home-bowser-left">—</div>
+      <div class="tank-card-unit">Litres remaining</div>
+      <div class="tank-track"><div class="tank-fill" id="bar-bowser" style="width:0%"></div></div>
+      <div class="tank-card-pct" id="bar-bowser-txt">—</div>
+    </div>
+
+    <!-- Quick add button -->
+    <div class="quick-action" onclick="showPage('entry')">
+      <div class="quick-action-left">
+        <div class="quick-action-title">Log a fill</div>
+        <div class="quick-action-sub">Tap to record a new fuel entry</div>
+      </div>
+      <div class="quick-action-icon">⛽</div>
+    </div>
+
+    <!-- Activity stats -->
+    <div class="activity-row">
+      <div class="activity-card">
+        <div class="activity-icon">📅</div>
+        <div class="activity-val" id="home-today">0</div>
+        <div class="activity-label">Fills today</div>
+      </div>
+      <div class="activity-card">
+        <div class="activity-icon">📋</div>
+        <div class="activity-val" id="home-total">0</div>
+        <div class="activity-label">Total entries</div>
+      </div>
+    </div>
+
+    <!-- Recent fills -->
+    <div id="home-recent-wrap">
+      <div class="section-header">
+        <span class="section-title">Recent fills</span>
+        <span style="font-size:13px;color:var(--brown-mid);cursor:pointer;font-weight:600" onclick="showPage('log')">See all →</span>
+      </div>
+      <div id="home-recent"></div>
+    </div>
+  </div>
+</div>
+
+<!-- NEW ENTRY -->
+<div class="page" id="page-entry">
+  <div style="padding-top:12px">
+
+    <div class="form-section">Date</div>
+    <div class="form-row single">
+      <div class="form-group">
+        <label>Date *</label>
+        <input type="date" id="e-date">
+      </div>
+    </div>
+
+    <div class="form-section">Vehicle &amp; person refueled</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Vehicle *</label>
+        <select id="e-vehicle" onchange="onVehicleChange()">
+          <option value="">Select…</option>
+          <option>New Hunting Cruiser</option>
+          <option>Game Viewer</option>
+          <option>Andre Cruiser</option>
+          <option>Tractor</option>
+          <option>Farm Cruiser</option>
+          <option value="__other">Add vehicle…</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Person refueled *</label>
+        <select id="e-driver" onchange="onPersonChange()">
+          <option value="">Select…</option>
+          <option value="__other_person">Add person…</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row single" id="other-vehicle-row" style="display:none">
+      <div class="form-group">
+        <label>Vehicle name</label>
+        <input type="text" id="e-vehicle-other" placeholder="Enter vehicle name">
+        <span class="hint">This will be saved to your vehicle list</span>
+      </div>
+    </div>
+    <div class="form-row single" id="other-person-row" style="display:none">
+      <div class="form-group">
+        <label>Person name</label>
+        <input type="text" id="e-person-other" placeholder="Enter person name">
+        <span class="hint">This will be saved to your people list</span>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Fuel type</label>
+        <select id="e-fuel">
+          <option>Diesel</option>
+          <option>Petrol</option>
+        </select>
+      </div>
+      <div class="form-group"></div>
+    </div>
+
+    <div class="form-section">Meter readings</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Meter start (L) *</label>
+        <input type="number" id="e-start" inputmode="decimal" placeholder="e.g. 1083" oninput="calcAmount()">
+        <span class="hint">8-digit TOTAL reading</span>
+      </div>
+      <div class="form-group">
+        <label>Meter end (L) *</label>
+        <input type="number" id="e-end" inputmode="decimal" placeholder="e.g. 1133" oninput="calcAmount()">
+        <span class="hint">8-digit TOTAL reading</span>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Amount dispensed (L)</label>
+        <input type="number" id="e-amount" inputmode="decimal" placeholder="Auto-calculated" class="auto-field" oninput="onManualAmount()">
+        <span class="hint">Edit if meter was reset</span>
+      </div>
+      <div class="form-group">
+        <label>Subtotal reading</label>
+        <input type="number" id="e-subtotal" inputmode="decimal" placeholder="4-digit reading">
+        <span class="hint">Optional cross-check</span>
+      </div>
+    </div>
+
+    <div class="form-section">Bowser refuel</div>
+    <div class="refuel-box">
+      <label class="toggle-row">
+        <input type="checkbox" id="e-refuel-toggle" onchange="toggleRefuel()">
+        <span class="toggle-label">+ Bowser was refuelled</span>
+      </label>
+      <div class="refuel-sub" id="refuel-sub">
+        <div style="display:flex;gap:8px;margin-bottom:12px;margin-top:4px">
+          <button type="button" class="refuel-qty-btn" id="rbtn-full" onclick="setRefuelQty('full')">Full (2000L)</button>
+          <button type="button" class="refuel-qty-btn" id="rbtn-half" onclick="setRefuelQty('half')">Half (1000L)</button>
+          <button type="button" class="refuel-qty-btn" id="rbtn-custom" onclick="setRefuelQty('custom')">Custom</button>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Litres added</label>
+            <input type="number" id="e-refuel-litres" inputmode="decimal" placeholder="e.g. 2000" oninput="onRefuelManual()">
+          </div>
+          <div class="form-group">
+            <label>Supplier / invoice ref</label>
+            <input type="text" id="e-refuel-ref" placeholder="e.g. Engen #1234">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">Notes</div>
+    <div class="form-row single">
+      <div class="form-group">
+        <textarea id="e-notes" placeholder="Spillage, partial fill, meter reset, etc."></textarea>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" onclick="saveEntry()">💾 Save Entry</button>
+    <div style="margin-top:10px">
+      <button class="btn btn-secondary" style="width:100%" onclick="clearEntryForm()">Clear form</button>
+    </div>
+  </div>
+</div>
+
+<!-- LOG -->
+<div class="page" id="page-log">
+  <div style="padding-top:12px">
+    <div class="filter-bar">
+      <button class="filter-btn active" onclick="setFilter('all',this)">All</button>
+      <button class="filter-btn" onclick="setFilter('incomplete',this)">⚠ Incomplete</button>
+    </div>
+    <div id="log-list"></div>
+  </div>
+</div>
+
+<!-- SUMMARY -->
+<div class="page" id="page-summary">
+  <div style="padding-top:12px">
+    <div id="summary-content"></div>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div class="page" id="page-settings">
+  <div style="padding-top:12px">
+
+    <div class="card">
+      <div class="card-title">Google Sheets sync</div>
+      <div class="form-group" style="margin-bottom:12px">
+        <label>Apps Script URL</label>
+        <input type="url" id="s-script-url" placeholder="https://script.google.com/macros/s/…/exec">
+        <span class="hint">Paste your deployment URL here — see setup guide below</span>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-secondary" onclick="testSync()">Test sync</button>
+        <button class="btn btn-primary" style="margin-top:0" onclick="saveScriptUrl()">Save URL</button>
+      </div>
+      <button class="btn btn-secondary" style="width:100%;margin-top:10px" onclick="pullFromSheets()">🔄 Pull data from Google Sheets</button>
+      <button class="btn btn-secondary" style="width:100%;margin-top:8px" onclick="cleanSheetDates()">🗓 Fix &amp; sort Sheet dates</button>
+      <p class="hint" style="margin-top:6px">Use Pull on a new device to load all entries. Use Fix dates to clean old date formats in your Sheet.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Bowser settings</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Opening stock (L) — keep at 0</label>
+          <input type="number" id="s-base" inputmode="decimal" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label>Tank capacity (L)</label>
+          <input type="number" id="s-cap" inputmode="decimal" placeholder="2000">
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="saveSettings()">Save settings</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">People</div>
+      <div id="person-list-wrap"></div>
+      <div class="form-row" style="margin-top:10px">
+        <div class="form-group">
+          <input type="text" id="s-new-person" placeholder="Add person name…">
+        </div>
+        <div class="form-group" style="justify-content:flex-end">
+          <button class="btn btn-secondary" onclick="addPerson()">Add</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Vehicles</div>
+      <div id="vehicle-list-wrap"></div>
+      <div class="form-row" style="margin-top:10px">
+        <div class="form-group">
+          <input type="text" id="s-new-vehicle" placeholder="Add vehicle name…">
+        </div>
+        <div class="form-group" style="justify-content:flex-end">
+          <button class="btn btn-secondary" onclick="addVehicle()">Add</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Data</div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <button class="btn btn-secondary" onclick="exportCSV()">📥 Export as CSV</button>
+        <button class="btn btn-secondary" onclick="exportJSON()">📦 Backup data (JSON)</button>
+        <button class="btn btn-secondary" onclick="importJSON()">📂 Restore from backup</button>
+        <button class="btn btn-danger" onclick="clearAll()">🗑 Clear all entries</button>
+      </div>
+    </div>
+
+    <div class="card" id="setup-guide">
+      <div class="card-title">Google Sheets setup guide</div>
+      <div style="font-size:14px;line-height:1.7;color:var(--text-mid)">
+        <p style="margin-bottom:12px">Follow these steps once to connect the app to your Google Sheet. After that, every entry is automatically sent to Sheets.</p>
+        <p style="font-weight:700;margin-bottom:4px">Step 1 — Open your Sheet</p>
+        <p style="margin-bottom:10px">Open your <strong>River Estate Fuel Log</strong> Google Sheet.</p>
+        <p style="font-weight:700;margin-bottom:4px">Step 2 — Open Apps Script</p>
+        <p style="margin-bottom:10px">Click <strong>Extensions → Apps Script</strong>. A new tab opens.</p>
+        <p style="font-weight:700;margin-bottom:4px">Step 3 — Paste the script</p>
+        <p style="margin-bottom:8px">Delete everything in the editor and paste this script:</p>
+        <div style="background:#1C1C1E;color:#A8FF78;padding:14px;border-radius:8px;font-size:12px;font-family:monospace;overflow-x:auto;line-height:1.6;margin-bottom:10px" id="script-display"></div>
+        <button class="btn btn-secondary" style="width:100%;margin-bottom:12px" onclick="copyScript()">📋 Copy script to clipboard</button>
+        <p style="font-weight:700;margin-bottom:4px">Step 4 — Deploy as web app</p>
+        <p style="margin-bottom:10px">Click <strong>Deploy → New deployment</strong>. Set type to <em>Web app</em>, set <em>Execute as: Me</em>, set <em>Who has access: Anyone</em>. Click <strong>Deploy</strong> and copy the URL.</p>
+        <p style="font-weight:700;margin-bottom:4px">Step 5 — Paste URL above</p>
+        <p>Paste the URL into the <em>Apps Script URL</em> field above and click <strong>Save URL</strong>. Then tap <strong>Test sync</strong>.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <button class="nav-btn active" onclick="showPage('home')" id="nav-home">
+    <span class="nav-icon">🏠</span>
+    <span>Home</span>
+  </button>
+  <button class="nav-btn" onclick="showPage('entry')" id="nav-entry">
+    <span class="nav-icon">➕</span>
+    <span>New Fill</span>
+  </button>
+  <button class="nav-btn" onclick="showPage('log')" id="nav-log">
+    <span class="nav-icon">📋</span>
+    <span>Log</span>
+  </button>
+  <button class="nav-btn" onclick="showPage('summary')" id="nav-summary">
+    <span class="nav-icon">📊</span>
+    <span>Summary</span>
+  </button>
+  <button class="nav-btn" onclick="showPage('settings')" id="nav-settings">
+    <span class="nav-icon">⚙️</span>
+    <span>Settings</span>
+  </button>
+</div>
+
+<!-- ENTRY DETAIL MODAL -->
+<div class="modal-overlay" id="entry-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div id="modal-content"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── APPS SCRIPT CODE ─────────────────────────────────────────────────────────
+const APPS_SCRIPT_CODE = `// River Estate Fuel Log — Apps Script
+// Helper: convert any date value to YYYY-MM-DD string
+function toCleanDate(val) {
+  if (!val) return '';
+  if (val instanceof Date) {
+    var y = val.getFullYear();
+    var m = String(val.getMonth()+1).padStart(2,'0');
+    var d = String(val.getDate()).padStart(2,'0');
+    return y+'-'+m+'-'+d;
+  }
+  var s = String(val);
+  if (/^\\d{4}-\\d{2}-\\d{2}$/.test(s)) return s;
+  try {
+    var dt = new Date(s);
+    if (!isNaN(dt)) {
+      var y = dt.getFullYear();
+      var m = String(dt.getMonth()+1).padStart(2,'0');
+      var d = String(dt.getDate()).padStart(2,'0');
+      return y+'-'+m+'-'+d;
+    }
+  } catch(e) {}
+  return s;
+}
+
+function setupSheet(sheet) {
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(['#','Date','Vehicle','Person Refueled','Meter Start','Meter End',
+      'Amount (L)','Subtotal','Fuel Type','Refuel (L)',
+      'Refuel Ref','Notes','Timestamp']);
+    sheet.getRange(1,1,1,13).setFontWeight('bold')
+      .setBackground('#2C1A0E').setFontColor('#FFFFFF');
+    sheet.setFrozenRows(1);
+  }
+}
+
+function doPost(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var data = JSON.parse(e.postData.contents);
+  var action = data.action;
+
+  if (action === 'ping') {
+    return ContentService.createTextOutput(JSON.stringify({status:'ok'}))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
+  if (action === 'addEntry') {
+    var sheet = ss.getSheetByName('Fuel Log') || ss.insertSheet('Fuel Log');
+    setupSheet(sheet);
+    var row = data.entry;
+    var rowNum = sheet.getLastRow();
+    sheet.appendRow([rowNum, toCleanDate(row.date), row.vehicle, row.driver,
+      row.meterStart, row.meterEnd, row.amount, row.subtotal,
+      row.fuelType, row.refuelLitres, row.refuelRef,
+      row.notes, new Date().toISOString()]);
+    return ContentService.createTextOutput(JSON.stringify({status:'ok',row:rowNum}))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
+  if (action === 'syncAll') {
+    var sheet = ss.getSheetByName('Fuel Log') || ss.insertSheet('Fuel Log');
+    sheet.clearContents();
+    setupSheet(sheet);
+    var entries = data.entries;
+    entries.sort(function(a,b) {
+      return (b.date||'0000') > (a.date||'0000') ? 1 : -1;
+    });
+    for (var i = 0; i < entries.length; i++) {
+      var r = entries[i];
+      sheet.appendRow([i+1, toCleanDate(r.date), r.vehicle, r.driver,
+        r.meterStart, r.meterEnd, r.amount, r.subtotal,
+        r.fuelType, r.refuelLitres, r.refuelRef,
+        r.notes, r.savedAt || '']);
+    }
+    return ContentService.createTextOutput(JSON.stringify({status:'ok',count:entries.length}))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
+  if (action === 'cleanDates') {
+    var sheet = ss.getSheetByName('Fuel Log');
+    if (!sheet || sheet.getLastRow() <= 1) {
+      return ContentService.createTextOutput(JSON.stringify({status:'ok',msg:'Nothing to clean'}))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    var lastRow = sheet.getLastRow();
+    var dateCol = sheet.getRange(2, 2, lastRow - 1, 1).getValues();
+    for (var i = 0; i < dateCol.length; i++) {
+      dateCol[i][0] = toCleanDate(dateCol[i][0]);
+    }
+    sheet.getRange(2, 2, lastRow - 1, 1).setValues(dateCol);
+    sheet.getRange(2, 1, lastRow - 1, 13).sort({column: 2, ascending: false});
+    for (var i = 0; i < lastRow - 1; i++) {
+      sheet.getRange(i+2, 1).setValue(i+1);
+    }
+    return ContentService.createTextOutput(JSON.stringify({status:'ok',msg:'Dates cleaned and sorted'}))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
+  return ContentService.createTextOutput(JSON.stringify({status:'error',msg:'Unknown action'}))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doGet(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName('Fuel Log');
+  if (!sheet || sheet.getLastRow() <= 1) {
+    return ContentService.createTextOutput(JSON.stringify({status:'ok',entries:[]}))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+  var rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 13).getValues();
+  var entries = rows.map(function(r, i) {
+    return {
+      id: 'sheet_' + (i + 1),
+      date: toCleanDate(r[1]),
+      vehicle: String(r[2] || ''),
+      driver: String(r[3] || ''),
+      meterStart: r[4] || '',
+      meterEnd: r[5] || '',
+      amount: r[6] || '',
+      subtotal: r[7] || '',
+      fuelType: String(r[8] || 'Diesel'),
+      bowser: 'B1',
+      refuelLitres: r[9] || '',
+      refuelRef: String(r[10] || ''),
+      notes: String(r[11] || ''),
+      savedAt: String(r[12] || '')
+    };
+  }).filter(function(e) { return e.vehicle !== ''; });
+  entries.sort(function(a,b) {
+    return (b.date||'0000') > (a.date||'0000') ? 1 : -1;
+  });
+  return ContentService.createTextOutput(JSON.stringify({status:'ok',entries:entries}))
+    .setMimeType(ContentService.MimeType.JSON);
+}`;
+
+document.getElementById('script-display').textContent = APPS_SCRIPT_CODE;
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+const DEFAULT_STATE = {
+  entries: [],
+  settings: {
+    scriptUrl: 'https://script.google.com/macros/s/AKfycbxATQjhi_PGuHSS9Z2ml7lAPaQzN1m-AcOI11YyutU8VOiMZ2xfm-PN9iIzd5SOJyK3/exec',
+    base: 0,
+    cap: 2000
+  },
+  persons: ['Andre', 'JJ'],
+  vehicles: ['New Hunting Cruiser', 'Game Viewer', 'Andre Cruiser', 'Tractor', 'Farm Cruiser']
+};
+
+function load() {
+  try { return JSON.parse(localStorage.getItem('river_estate_fuel_log')) || JSON.parse(JSON.stringify(DEFAULT_STATE)); }
+  catch(e) { return JSON.parse(JSON.stringify(DEFAULT_STATE)); }
+}
+
+function save() {
+  localStorage.setItem('river_estate_fuel_log', JSON.stringify(STATE));
+}
+
+const HARDCODED_URL = 'https://script.google.com/macros/s/AKfycbxATQjhi_PGuHSS9Z2ml7lAPaQzN1m-AcOI11YyutU8VOiMZ2xfm-PN9iIzd5SOJyK3/exec';
+
+let STATE = load();
+// Always force hardcoded URL regardless of localStorage
+if (!STATE.settings) STATE.settings = {};
+STATE.settings.scriptUrl = HARDCODED_URL;
+STATE.settings.base = STATE.settings.base || 0;
+// Ensure persons & vehicles arrays exist (for upgrades)
+if (!STATE.persons) STATE.persons = ['Andre', 'JJ'];
+if (!STATE.vehicles) STATE.vehicles = ['New Hunting Cruiser', 'Game Viewer', 'Andre Cruiser', 'Tractor', 'Farm Cruiser'];
+save();
+
+let logFilter = 'all';
+
+// ─── NAV ──────────────────────────────────────────────────────────────────────
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  const nb = document.getElementById('nav-' + name);
+  if (nb) nb.classList.add('active');
+  if (name === 'home') renderHome();
+  if (name === 'log') renderLog();
+  if (name === 'summary') renderSummary();
+  if (name === 'settings') renderSettings();
+}
+
+// ─── FUEL CALC ────────────────────────────────────────────────────────────────
+function calcFuelLeft() {
+  const s = STATE.settings;
+  let bal = s.base || 0;
+  STATE.entries.forEach(e => {
+    const amt = parseFloat(e.amount) || 0;
+    const ref = parseFloat(e.refuelLitres) || 0;
+    bal = bal - amt + ref;
+  });
+  return Math.round(bal * 10) / 10;
+}
+
+// ─── HOME ─────────────────────────────────────────────────────────────────────
+function renderHome() {
+  const left = calcFuelLeft();
+  const cap = Math.max(STATE.settings.cap || 2000, left);
+  const pct = Math.min(100, Math.max(0, (left / cap) * 100));
+
+  document.getElementById('home-bowser-left').textContent = left.toFixed(1);
+  const fill = document.getElementById('bar-bowser');
+  fill.style.width = pct.toFixed(1) + '%';
+  fill.classList.toggle('warn', left < 400);
+  document.getElementById('bar-bowser-txt').textContent = pct.toFixed(0) + '% full';
+
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('home-today').textContent = STATE.entries.filter(e => e.date === today).length;
+  document.getElementById('home-total').textContent = STATE.entries.length;
+
+  const recent = [...STATE.entries].sort((a,b) => (b.date||'0000') > (a.date||'0000') ? 1 : -1).slice(0, 5);
+  document.getElementById('home-recent').innerHTML = recent.length
+    ? recent.map(entryCard).join('')
+    : '<div class="empty"><div class="empty-icon">⛽</div><div class="empty-text">No entries yet</div><div class="empty-sub">Tap Log a fill to get started</div></div>';
+
+  updateSheetsBadge();
+}
+
+function entryCard(e) {
+  const incomplete = !e.meterStart || !e.meterEnd;
+  const cls = incomplete ? 'incomplete' : '';
+  return `<div class="log-entry ${cls}" onclick="showEntry('${e.id}')">
+    <div class="log-entry-top">
+      <span class="log-vehicle">${e.vehicle || '—'}</span>
+      <span class="log-amount">${e.amount ? e.amount + ' L' : '— L'}</span>
+    </div>
+    <div class="log-meta">
+      <span>${formatDate(e.date)}</span>
+      <span class="log-pill pill-bowser">Bowser</span>
+      ${e.driver ? '<span>' + e.driver + '</span>' : ''}
+      ${incomplete ? '<span class="log-pill pill-warn">⚠ Incomplete</span>' : ''}
+      ${e.refuelLitres ? '<span>🔃 Refuel +' + e.refuelLitres + 'L</span>' : ''}
+    </div>
+  </div>`;
+}
+
+// ─── ENTRY FORM ───────────────────────────────────────────────────────────────
+function initForm() {
+  document.getElementById('e-date').value = new Date().toISOString().split('T')[0];
+  renderPersonSelect();
+  renderVehicleSelect();
+  // Auto-populate meter start from highest meterEnd
+  autoFillMeterStart();
+}
+
+function autoFillMeterStart() {
+  const validEntries = STATE.entries.filter(e => e.meterEnd !== '' && !isNaN(parseFloat(e.meterEnd)));
+  if (!validEntries.length) return;
+  const last = validEntries.reduce((max, e) => parseFloat(e.meterEnd) > parseFloat(max.meterEnd) ? e : max, validEntries[0]);
+  if (last && last.meterEnd !== '') {
+    document.getElementById('e-start').value = parseFloat(last.meterEnd);
+    document.getElementById('e-end').value = '';
+    document.getElementById('e-amount').value = '';
+    document.getElementById('e-amount').classList.add('auto-field');
+  }
+}
+
+function renderPersonSelect() {
+  const sel = document.getElementById('e-driver');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">Select…</option>' +
+    STATE.persons.map(p => `<option${p === cur ? ' selected' : ''}>${p}</option>`).join('') +
+    '<option value="__other_person">Add person…</option>';
+}
+
+function renderVehicleSelect() {
+  const sel = document.getElementById('e-vehicle');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">Select…</option>' +
+    STATE.vehicles.map(v => `<option${v === cur ? ' selected' : ''}>${v}</option>`).join('') +
+    '<option value="__other">Add vehicle…</option>';
+}
+
+function onVehicleChange() {
+  const v = document.getElementById('e-vehicle').value;
+  document.getElementById('other-vehicle-row').style.display = v === '__other' ? 'block' : 'none';
+}
+
+function onPersonChange() {
+  const v = document.getElementById('e-driver').value;
+  document.getElementById('other-person-row').style.display = v === '__other_person' ? 'block' : 'none';
+}
+
+function calcAmount() {
+  const s = parseFloat(document.getElementById('e-start').value);
+  const e = parseFloat(document.getElementById('e-end').value);
+  if (!isNaN(s) && !isNaN(e) && e >= s) {
+    document.getElementById('e-amount').value = (e - s).toFixed(1);
+    document.getElementById('e-amount').classList.add('auto-field');
+  }
+}
+
+function onManualAmount() {
+  document.getElementById('e-amount').classList.remove('auto-field');
+}
+
+function toggleRefuel() {
+  const on = document.getElementById('e-refuel-toggle').checked;
+  document.getElementById('refuel-sub').style.display = on ? 'block' : 'none';
+  if (on) setRefuelQty('full');
+}
+
+function setRefuelQty(mode) {
+  const cap = STATE.settings.cap || 2000;
+  const input = document.getElementById('e-refuel-litres');
+  ['rbtn-full','rbtn-half','rbtn-custom'].forEach(id => document.getElementById(id).classList.remove('active'));
+  document.getElementById('rbtn-' + mode).classList.add('active');
+  if (mode === 'full') {
+    input.value = cap.toFixed(0);
+    input.readOnly = true;
+    input.classList.add('auto-field');
+  } else if (mode === 'half') {
+    input.value = (cap / 2).toFixed(0);
+    input.readOnly = true;
+    input.classList.add('auto-field');
+  } else {
+    input.value = '';
+    input.readOnly = false;
+    input.classList.remove('auto-field');
+    input.focus();
+  }
+}
+
+function onRefuelManual() {
+  ['rbtn-full','rbtn-half'].forEach(id => document.getElementById(id).classList.remove('active'));
+  document.getElementById('rbtn-custom').classList.add('active');
+}
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+function saveEntry() {
+  const date = document.getElementById('e-date').value;
+  let vehicle = document.getElementById('e-vehicle').value;
+  let person = document.getElementById('e-driver').value;
+
+  // Handle new vehicle
+  if (vehicle === '__other') {
+    vehicle = document.getElementById('e-vehicle-other').value.trim();
+    if (vehicle && !STATE.vehicles.includes(vehicle)) {
+      STATE.vehicles.push(vehicle);
+    }
+  }
+  // Handle new person
+  if (person === '__other_person') {
+    person = document.getElementById('e-person-other').value.trim();
+    if (person && !STATE.persons.includes(person)) {
+      STATE.persons.push(person);
+    }
+  }
+
+  if (!date) { toast('Please enter a date', true); return; }
+  if (!vehicle) { toast('Please select a vehicle', true); return; }
+  if (!person) { toast('Please select a person', true); return; }
+
+  const meterStart = document.getElementById('e-start').value;
+  const meterEnd = document.getElementById('e-end').value;
+  const amount = document.getElementById('e-amount').value;
+  const refuelOn = document.getElementById('e-refuel-toggle').checked;
+
+  const entry = {
+    id: uid(),
+    bowser: 'B1',
+    date, vehicle,
+    driver: person,
+    meterStart: meterStart ? parseFloat(meterStart) : '',
+    meterEnd: meterEnd ? parseFloat(meterEnd) : '',
+    amount: amount ? parseFloat(amount) : '',
+    subtotal: document.getElementById('e-subtotal').value || '',
+    fuelType: document.getElementById('e-fuel').value,
+    refuelLitres: refuelOn ? (document.getElementById('e-refuel-litres').value || '') : '',
+    refuelRef: refuelOn ? document.getElementById('e-refuel-ref').value : '',
+    notes: document.getElementById('e-notes').value.trim(),
+    savedAt: new Date().toISOString()
+  };
+
+  STATE.entries.push(entry);
+  save();
+  toast('Entry saved ✓');
+  clearEntryForm();
+
+  if (STATE.settings.scriptUrl) {
+    syncEntry(entry);
+  }
+}
+
+function clearEntryForm() {
+  document.getElementById('e-vehicle').value = '';
+  document.getElementById('e-driver').value = '';
+  ['e-start','e-end','e-amount','e-subtotal','e-notes','e-refuel-litres','e-refuel-ref','e-vehicle-other','e-person-other'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('e-date').value = new Date().toISOString().split('T')[0];
+  document.getElementById('e-refuel-toggle').checked = false;
+  document.getElementById('refuel-sub').style.display = 'none';
+  document.getElementById('e-refuel-litres').readOnly = false;
+  document.getElementById('e-refuel-litres').classList.remove('auto-field');
+  ['rbtn-full','rbtn-half','rbtn-custom'].forEach(id => document.getElementById(id).classList.remove('active'));
+  document.getElementById('other-vehicle-row').style.display = 'none';
+  document.getElementById('other-person-row').style.display = 'none';
+  document.getElementById('e-amount').classList.add('auto-field');
+  renderPersonSelect();
+  renderVehicleSelect();
+  autoFillMeterStart();
+}
+
+// ─── LOG ──────────────────────────────────────────────────────────────────────
+function setFilter(f, btn) {
+  logFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderLog();
+}
+
+function renderLog() {
+  let list = [...STATE.entries].sort((a,b) => (b.date||'0000') > (a.date||'0000') ? 1 : -1);
+  if (logFilter === 'incomplete') list = list.filter(e => !e.meterStart || !e.meterEnd);
+  document.getElementById('log-list').innerHTML = list.length
+    ? list.map(entryCard).join('')
+    : '<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">No entries found</div></div>';
+}
+
+// ─── ENTRY DETAIL ─────────────────────────────────────────────────────────────
+function showEntry(id) {
+  const e = STATE.entries.find(x => x.id === id);
+  if (!e) return;
+  document.getElementById('modal-content').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px">
+      <div>
+        <div style="font-size:20px;font-weight:800">${e.vehicle}</div>
+        <div style="font-size:13px;color:var(--text-muted)">${formatDate(e.date)}</div>
+      </div>
+      <div style="font-size:26px;font-weight:800;color:var(--brown-mid)">${e.amount ? e.amount + ' L' : '—'}</div>
+    </div>
+    <table style="width:100%;font-size:14px;border-collapse:collapse">
+      ${detailRow('Meter start', e.meterStart || '—')}
+      ${detailRow('Meter end', e.meterEnd || '—')}
+      ${detailRow('Amount', e.amount ? e.amount + ' L' : '—')}
+      ${detailRow('Fuel type', e.fuelType)}
+      ${e.driver ? detailRow('Person refueled', e.driver) : ''}
+      ${e.subtotal ? detailRow('Subtotal reading', e.subtotal) : ''}
+      ${e.refuelLitres ? detailRow('Refuel added', e.refuelLitres + ' L') : ''}
+      ${e.refuelRef ? detailRow('Refuel ref', e.refuelRef) : ''}
+      ${e.notes ? detailRow('Notes', e.notes) : ''}
+    </table>
+    <div style="margin-top:16px;display:flex;gap:10px">
+      <button class="btn btn-danger" style="flex:1" onclick="deleteEntry('${e.id}')">🗑 Delete</button>
+      <button class="btn btn-secondary" style="flex:1" onclick="closeModal()">Close</button>
+    </div>`;
+  document.getElementById('entry-modal').classList.add('show');
+}
+
+function detailRow(label, val) {
+  return `<tr><td style="color:var(--text-muted);padding:7px 0;font-weight:500;width:45%">${label}</td><td style="padding:7px 0;font-weight:600;text-align:right">${val}</td></tr>`;
+}
+
+function deleteEntry(id) {
+  if (!confirm('Delete this entry?')) return;
+  STATE.entries = STATE.entries.filter(e => e.id !== id);
+  save(); closeModal(); renderLog();
+  toast('Entry deleted');
+}
+
+function closeModal() {
+  document.getElementById('entry-modal').classList.remove('show');
+}
+document.getElementById('entry-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// ─── SUMMARY ──────────────────────────────────────────────────────────────────
+function renderSummary() {
+  if (!STATE.entries.length) {
+    document.getElementById('summary-content').innerHTML = '<div class="empty"><div class="empty-icon">📊</div><div class="empty-text">No data yet</div><div class="empty-sub">Save entries to see your summary</div></div>';
+    return;
+  }
+  const left = calcFuelLeft();
+  const totalDispensed = STATE.entries.reduce((s,e) => s + (parseFloat(e.amount)||0), 0);
+  const totalRefueled = STATE.entries.reduce((s,e) => s + (parseFloat(e.refuelLitres)||0), 0);
+
+  const vMap = {};
+  STATE.entries.forEach(e => {
+    if (!e.vehicle) return;
+    if (!vMap[e.vehicle]) vMap[e.vehicle] = { fills: 0, total: 0 };
+    vMap[e.vehicle].fills++;
+    vMap[e.vehicle].total += parseFloat(e.amount) || 0;
+  });
+  const sortedV = Object.entries(vMap).sort((a,b) => b[1].total - a[1].total);
+
+  const pMap = {};
+  STATE.entries.forEach(e => {
+    if (!e.driver) return;
+    if (!pMap[e.driver]) pMap[e.driver] = { fills: 0, total: 0 };
+    pMap[e.driver].fills++;
+    pMap[e.driver].total += parseFloat(e.amount) || 0;
+  });
+  const sortedP = Object.entries(pMap).sort((a,b) => b[1].total - a[1].total);
+
+  document.getElementById('summary-content').innerHTML = `
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-label">Total dispensed</div><div class="stat-val">${totalDispensed.toFixed(0)}</div><div class="stat-unit">L total</div></div>
+      <div class="stat-card"><div class="stat-label">Total refueled</div><div class="stat-val">${totalRefueled.toFixed(0)}</div><div class="stat-unit">L added</div></div>
+    </div>
+    <div class="card" style="margin-top:0">
+      <div class="card-title">By vehicle</div>
+      <table class="sum-table">
+        <thead><tr><th>Vehicle</th><th>Fills</th><th>Total (L)</th><th>Avg (L)</th></tr></thead>
+        <tbody>${sortedV.map(([v,d]) => `<tr>
+          <td style="font-weight:700">${v}</td>
+          <td>${d.fills}</td>
+          <td style="font-weight:700">${d.total.toFixed(0)}</td>
+          <td style="color:var(--text-muted)">${(d.total/d.fills).toFixed(1)}</td>
+        </tr>`).join('')}</tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">By person</div>
+      <table class="sum-table">
+        <thead><tr><th>Person</th><th>Fills</th><th>Total (L)</th></tr></thead>
+        <tbody>${sortedP.map(([p,d]) => `<tr>
+          <td style="font-weight:700">${p}</td>
+          <td>${d.fills}</td>
+          <td style="font-weight:700">${d.total.toFixed(0)}</td>
+        </tr>`).join('')}</tbody>
+      </table>
+    </div>`;
+}
+
+// ─── SETTINGS ─────────────────────────────────────────────────────────────────
+function renderSettings() {
+  const s = STATE.settings;
+  document.getElementById('s-script-url').value = s.scriptUrl || '';
+  document.getElementById('s-base').value = s.base || '';
+  document.getElementById('s-cap').value = s.cap || '2000';
+  renderPersonList();
+  renderVehicleList();
+}
+
+function saveSettings() {
+  STATE.settings.base = parseFloat(document.getElementById('s-base').value) || 0;
+  STATE.settings.cap = parseFloat(document.getElementById('s-cap').value) || 2000;
+  save(); toast('Settings saved ✓');
+}
+
+function saveScriptUrl() {
+  STATE.settings.scriptUrl = document.getElementById('s-script-url').value.trim();
+  save(); updateSheetsBadge(); toast('URL saved ✓');
+}
+
+function updateSheetsBadge() {
+  const badge = document.getElementById('sheets-badge');
+  if (STATE.settings.scriptUrl) {
+    badge.textContent = '● Sheets ON'; badge.classList.add('connected');
+  } else {
+    badge.textContent = '● Sheets'; badge.classList.remove('connected');
+  }
+}
+
+// ─── PEOPLE ───────────────────────────────────────────────────────────────────
+function renderPersonList() {
+  document.getElementById('person-list-wrap').innerHTML = STATE.persons.length
+    ? STATE.persons.map((p,i) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border)">
+        <span style="font-size:14px">${p}</span>
+        <button class="btn btn-danger" style="padding:5px 12px;font-size:12px" onclick="removePerson(${i})">Remove</button>
+      </div>`).join('')
+    : '<p style="font-size:13px;color:var(--text-muted);padding:8px 0">No people added yet</p>';
+}
+
+function addPerson() {
+  const name = document.getElementById('s-new-person').value.trim();
+  if (!name) return;
+  STATE.persons.push(name);
+  document.getElementById('s-new-person').value = '';
+  save(); renderPersonList(); renderPersonSelect();
+  toast('Person added');
+}
+
+function removePerson(i) {
+  STATE.persons.splice(i, 1);
+  save(); renderPersonList(); renderPersonSelect();
+}
+
+// ─── VEHICLES ─────────────────────────────────────────────────────────────────
+function renderVehicleList() {
+  document.getElementById('vehicle-list-wrap').innerHTML = STATE.vehicles.length
+    ? STATE.vehicles.map((v,i) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border)">
+        <span style="font-size:14px">${v}</span>
+        <button class="btn btn-danger" style="padding:5px 12px;font-size:12px" onclick="removeVehicle(${i})">Remove</button>
+      </div>`).join('')
+    : '<p style="font-size:13px;color:var(--text-muted);padding:8px 0">No vehicles added yet</p>';
+}
+
+function addVehicle() {
+  const name = document.getElementById('s-new-vehicle').value.trim();
+  if (!name) return;
+  STATE.vehicles.push(name);
+  document.getElementById('s-new-vehicle').value = '';
+  save(); renderVehicleList(); renderVehicleSelect();
+  toast('Vehicle added');
+}
+
+function removeVehicle(i) {
+  STATE.vehicles.splice(i, 1);
+  save(); renderVehicleList(); renderVehicleSelect();
+}
+
+// ─── GOOGLE SHEETS SYNC ───────────────────────────────────────────────────────
+async function testSync() {
+  const url = document.getElementById('s-script-url').value.trim() || STATE.settings.scriptUrl;
+  if (!url) { toast('No Apps Script URL found', true); return; }
+  toast('Testing connection…');
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'ping' }),
+      headers: { 'Content-Type': 'text/plain' }
+    });
+    const data = await res.json();
+    if (data.status === 'ok') {
+      STATE.settings.scriptUrl = url; save(); updateSheetsBadge();
+      toast('Connected to Google Sheets ✓');
+    } else toast('Connection failed — check your script', true);
+  } catch(e) { toast('Connection failed — check URL & permissions', true); }
+}
+
+async function cleanSheetDates() {
+  const url = STATE.settings.scriptUrl;
+  if (!url) { toast('No Sheets URL set', true); return; }
+  toast('Cleaning & sorting Sheet dates…');
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'cleanDates' }),
+      headers: { 'Content-Type': 'text/plain' }
+    });
+    const data = await res.json();
+    if (data.status === 'ok') {
+      toast('✓ Sheet dates fixed & sorted — pulling now…');
+      setTimeout(() => pullFromSheets(), 1500);
+    } else toast('Failed: ' + (data.msg || 'unknown error'), true);
+  } catch(err) { toast('Failed — ' + err.message, true); }
+}
+
+async function pullFromSheets() {
+  const url = STATE.settings.scriptUrl;
+  if (!url) { toast('No Apps Script URL set', true); return; }
+  toast('Syncing from Google Sheets…');
+  try {
+    const res = await fetch(url, { method: 'GET' });
+    const data = await res.json();
+    if (data.status !== 'ok') { toast('Sync failed — check your script', true); return; }
+    const sheetsEntries = data.entries || [];
+    if (!sheetsEntries.length) { toast('No entries found in Sheet', true); return; }
+    STATE.entries = sheetsEntries;
+    STATE.entries.sort((a,b) => (b.date||'0000') > (a.date||'0000') ? 1 : -1);
+    STATE.settings.base = 0;
+    save();
+    renderHome();
+    toast('✓ Synced ' + sheetsEntries.length + ' entries from Sheets');
+  } catch(err) {
+    toast('Sync failed — ' + err.message, true);
+  }
+}
+
+async function syncEntry(entry) {
+  const url = STATE.settings.scriptUrl;
+  if (!url) return;
+  try {
+    await fetch(url, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'addEntry', entry }),
+      headers: { 'Content-Type': 'text/plain' }
+    });
+  } catch(e) {}
+}
+
+// ─── DATA EXPORT ──────────────────────────────────────────────────────────────
+function exportCSV() {
+  const header = ['#','Date','Vehicle','Person Refueled','Meter Start','Meter End','Amount (L)','Subtotal','Fuel Type','Refuel (L)','Refuel Ref','Notes'];
+  const rows = STATE.entries.map((e,i) => [
+    i+1, e.date, e.vehicle, e.driver, e.meterStart, e.meterEnd,
+    e.amount, e.subtotal, e.fuelType, e.refuelLitres, e.refuelRef, e.notes
+  ].map(v => '"' + (v||'') + '"').join(','));
+  const csv = [header.join(','), ...rows].join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = 'river-estate-fuel-log-' + new Date().toISOString().split('T')[0] + '.csv';
+  a.click();
+  toast('CSV exported ✓');
+}
+
+function exportJSON() {
+  const a = document.createElement('a');
+  a.href = 'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(STATE));
+  a.download = 'river-estate-backup-' + new Date().toISOString().split('T')[0] + '.json';
+  a.click();
+  toast('Backup saved ✓');
+}
+
+function importJSON() {
+  const input = document.createElement('input');
+  input.type = 'file'; input.accept = '.json';
+  input.onchange = e => {
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        if (data.entries && data.settings) {
+          STATE = data; save(); renderHome();
+          toast('Data restored ✓');
+        } else toast('Invalid backup file', true);
+      } catch(e) { toast('Could not read file', true); }
+    };
+    reader.readAsText(e.target.files[0]);
+  };
+  input.click();
+}
+
+function clearAll() {
+  if (!confirm('Delete ALL entries? This cannot be undone.')) return;
+  STATE.entries = []; save(); renderHome(); toast('All entries cleared');
+}
+
+function copyScript() {
+  navigator.clipboard.writeText(APPS_SCRIPT_CODE).then(() => toast('Script copied ✓')).catch(() => toast('Please copy manually from the box above', true));
+}
+
+// ─── UTILS ────────────────────────────────────────────────────────────────────
+function formatDate(d) {
+  if (!d) return '—';
+  const parts = d.split('-');
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return parts[2] + ' ' + months[parseInt(parts[1])-1] + ' ' + parts[0];
+}
+
+let toastTimer;
+function toast(msg, err) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (err ? ' err' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+initForm();
+renderHome();
+updateSheetsBadge();
+
+async function autoPullFromSheets(silent) {
+  const url = STATE.settings.scriptUrl;
+  if (!url) return;
+  try {
+    const res = await fetch(url, { method: 'GET' });
+    const data = await res.json();
+    if (data.status !== 'ok') return;
+    const sheetsEntries = data.entries || [];
+    if (!sheetsEntries.length) return;
+    STATE.entries = sheetsEntries;
+    STATE.entries.sort((a,b) => (b.date||'0000') > (a.date||'0000') ? 1 : -1);
+    STATE.settings.base = 0;
+    save();
+    renderHome();
+    if (!silent) toast('✓ Synced ' + sheetsEntries.length + ' entries from Sheets');
+  } catch(e) {}
+}
+
+autoPullFromSheets(false);
+setInterval(() => autoPullFromSheets(true), 3 * 60 * 1000);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') autoPullFromSheets(false);
+});
+</script>
+</body>
+</html>
