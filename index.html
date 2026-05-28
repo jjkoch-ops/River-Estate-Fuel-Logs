@@ -239,6 +239,14 @@
 <div class="page" id="page-entry">
   <div style="padding-top:12px">
 
+    <!-- Entry type toggle — top of form so it controls what appears below -->
+    <div class="refuel-box" style="margin-bottom:14px">
+      <label class="toggle-row">
+        <input type="checkbox" id="e-refuel-toggle" onchange="toggleRefuel()">
+        <span class="toggle-label">🔃 This is a bowser refuel (no vehicle/meter needed)</span>
+      </label>
+    </div>
+
     <div class="form-section">Date</div>
     <div class="form-row single">
       <div class="form-group">
@@ -247,104 +255,101 @@
       </div>
     </div>
 
-    <div class="form-section" id="section-vehicle-person">Vehicle &amp; person refueled</div>
+    <!-- Vehicle & person — hidden when refuelling bowser -->
+    <div id="section-vehicle-person" class="form-section">Vehicle &amp; person refueled</div>
     <div id="vehicle-person-block">
-    <div class="form-row">
-      <div class="form-group">
-        <label>Vehicle *</label>
-        <select id="e-vehicle" onchange="onVehicleChange()">
-          <option value="">Select…</option>
-          <option>New Hunting Cruiser</option>
-          <option>Game Viewer</option>
-          <option>Andre Cruiser</option>
-          <option>Tractor</option>
-          <option>Farm Cruiser</option>
-          <option value="__other">Add vehicle…</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label>Person refueled *</label>
-        <select id="e-driver" onchange="onPersonChange()">
-          <option value="">Select…</option>
-          <option value="__other_person">Add person…</option>
-        </select>
-      </div>
-    </div>
-    <div class="form-row single" id="other-vehicle-row" style="display:none">
-      <div class="form-group">
-        <label>Vehicle name</label>
-        <input type="text" id="e-vehicle-other" placeholder="Enter vehicle name">
-        <span class="hint">This will be saved to your vehicle list</span>
-      </div>
-    </div>
-    <div class="form-row single" id="other-person-row" style="display:none">
-      <div class="form-group">
-        <label>Person name</label>
-        <input type="text" id="e-person-other" placeholder="Enter person name">
-        <span class="hint">This will be saved to your people list</span>
-      </div>
-    </div>
-    <div class="form-row">
-      <div class="form-group">
-        <label>Fuel type</label>
-        <select id="e-fuel">
-          <option>Diesel</option>
-          <option>Petrol</option>
-        </select>
-      </div>
-      <div class="form-group"></div>
-    </div>
-    </div>
-
-    <div class="form-section" id="section-meter">Meter readings</div>
-    <div id="meter-block">
-    <div class="form-row">
-      <div class="form-group">
-        <label>Meter start (L) *</label>
-        <input type="number" id="e-start" inputmode="decimal" placeholder="e.g. 1083" oninput="calcAmount()">
-        <span class="hint">8-digit TOTAL reading</span>
-      </div>
-      <div class="form-group">
-        <label>Meter end (L) *</label>
-        <input type="number" id="e-end" inputmode="decimal" placeholder="e.g. 1133" oninput="calcAmount()">
-        <span class="hint">8-digit TOTAL reading</span>
-      </div>
-    </div>
-    <div class="form-row">
-      <div class="form-group">
-        <label>Amount dispensed (L)</label>
-        <input type="number" id="e-amount" inputmode="decimal" placeholder="Auto-calculated" class="auto-field" oninput="onManualAmount()">
-        <span class="hint">Edit if meter was reset</span>
-      </div>
-      <div class="form-group">
-        <label>Subtotal reading</label>
-        <input type="number" id="e-subtotal" inputmode="decimal" placeholder="4-digit reading">
-        <span class="hint">Optional cross-check</span>
-      </div>
-    </div>
-    </div>
-
-    <div class="form-section">Bowser refuel</div>
-    <div class="refuel-box">
-      <label class="toggle-row">
-        <input type="checkbox" id="e-refuel-toggle" onchange="toggleRefuel()">
-        <span class="toggle-label">+ Bowser was refuelled</span>
-      </label>
-      <div class="refuel-sub" id="refuel-sub">
-        <div style="display:flex;gap:8px;margin-bottom:12px;margin-top:4px">
-          <button type="button" class="refuel-qty-btn" id="rbtn-full" onclick="setRefuelQty('full')">Full (2000L)</button>
-          <button type="button" class="refuel-qty-btn" id="rbtn-half" onclick="setRefuelQty('half')">Half (1000L)</button>
-          <button type="button" class="refuel-qty-btn" id="rbtn-custom" onclick="setRefuelQty('custom')">Custom</button>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Vehicle *</label>
+          <select id="e-vehicle" onchange="onVehicleChange()">
+            <option value="">Select…</option>
+            <option>New Hunting Cruiser</option>
+            <option>Game Viewer</option>
+            <option>Andre Cruiser</option>
+            <option>Tractor</option>
+            <option>Farm Cruiser</option>
+            <option value="__other">Add vehicle…</option>
+          </select>
         </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label>Litres added</label>
-            <input type="number" id="e-refuel-litres" inputmode="decimal" placeholder="e.g. 2000" oninput="onRefuelManual()">
-          </div>
-          <div class="form-group">
-            <label>Supplier / invoice ref</label>
-            <input type="text" id="e-refuel-ref" placeholder="e.g. Engen #1234">
-          </div>
+        <div class="form-group">
+          <label>Person refueled *</label>
+          <select id="e-driver" onchange="onPersonChange()">
+            <option value="">Select…</option>
+            <option value="__other_person">Add person…</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row single" id="other-vehicle-row" style="display:none">
+        <div class="form-group">
+          <label>Vehicle name</label>
+          <input type="text" id="e-vehicle-other" placeholder="Enter vehicle name">
+          <span class="hint">This will be saved to your vehicle list</span>
+        </div>
+      </div>
+      <div class="form-row single" id="other-person-row" style="display:none">
+        <div class="form-group">
+          <label>Person name</label>
+          <input type="text" id="e-person-other" placeholder="Enter person name">
+          <span class="hint">This will be saved to your people list</span>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Fuel type</label>
+          <select id="e-fuel">
+            <option>Diesel</option>
+            <option>Petrol</option>
+          </select>
+        </div>
+        <div class="form-group"></div>
+      </div>
+    </div>
+
+    <!-- Meter readings — hidden when refuelling bowser -->
+    <div id="section-meter" class="form-section">Meter readings</div>
+    <div id="meter-block">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Meter start (L)</label>
+          <input type="number" id="e-start" inputmode="decimal" placeholder="e.g. 1083" oninput="calcAmount()">
+          <span class="hint">8-digit TOTAL reading</span>
+        </div>
+        <div class="form-group">
+          <label>Meter end (L)</label>
+          <input type="number" id="e-end" inputmode="decimal" placeholder="e.g. 1133" oninput="calcAmount()">
+          <span class="hint">8-digit TOTAL reading</span>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Amount dispensed (L)</label>
+          <input type="number" id="e-amount" inputmode="decimal" placeholder="Auto-calculated" class="auto-field" oninput="onManualAmount()">
+          <span class="hint">Edit if meter was reset</span>
+        </div>
+        <div class="form-group">
+          <label>Subtotal reading</label>
+          <input type="number" id="e-subtotal" inputmode="decimal" placeholder="4-digit reading">
+          <span class="hint">Optional cross-check</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bowser refuel details — shown only when toggle is on -->
+    <div id="section-refuel-details" class="form-section" style="display:none">Bowser refuel details</div>
+    <div id="refuel-details-block" style="display:none">
+      <div style="display:flex;gap:8px;margin-bottom:12px">
+        <button type="button" class="refuel-qty-btn" id="rbtn-full" onclick="setRefuelQty('full')">Full (2000L)</button>
+        <button type="button" class="refuel-qty-btn" id="rbtn-half" onclick="setRefuelQty('half')">Half (1000L)</button>
+        <button type="button" class="refuel-qty-btn" id="rbtn-custom" onclick="setRefuelQty('custom')">Custom</button>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Litres added *</label>
+          <input type="number" id="e-refuel-litres" inputmode="decimal" placeholder="e.g. 2000" oninput="onRefuelManual()">
+        </div>
+        <div class="form-group">
+          <label>Supplier / invoice ref</label>
+          <input type="text" id="e-refuel-ref" placeholder="e.g. Engen #1234">
         </div>
       </div>
     </div>
@@ -810,13 +815,15 @@ function onManualAmount() {
 
 function toggleRefuel() {
   const on = document.getElementById('e-refuel-toggle').checked;
-  document.getElementById('refuel-sub').style.display = on ? 'block' : 'none';
-  // When bowser refuel is ticked: hide vehicle/person/meter — not needed
   const hide = on ? 'none' : 'block';
+  // Hide vehicle/person/meter when refuelling the bowser
   document.getElementById('section-vehicle-person').style.display = hide;
   document.getElementById('vehicle-person-block').style.display = hide;
   document.getElementById('section-meter').style.display = hide;
   document.getElementById('meter-block').style.display = hide;
+  // Show refuel details block
+  document.getElementById('section-refuel-details').style.display = on ? 'block' : 'none';
+  document.getElementById('refuel-details-block').style.display = on ? 'block' : 'none';
   if (on) setRefuelQty('full');
 }
 
@@ -872,24 +879,26 @@ function saveEntry() {
   if (!date) { toast('Please enter a date', true); return; }
   if (!refuelOnCheck && !vehicle) { toast('Please select a vehicle', true); return; }
   if (!refuelOnCheck && !person) { toast('Please select a person', true); return; }
+  if (refuelOnCheck && !document.getElementById('e-refuel-litres').value) {
+    toast('Please enter litres added', true); return;
+  }
 
   const meterStart = refuelOnCheck ? '' : document.getElementById('e-start').value;
   const meterEnd = refuelOnCheck ? '' : document.getElementById('e-end').value;
   const amount = refuelOnCheck ? '' : document.getElementById('e-amount').value;
-  const refuelOn = refuelOnCheck;
 
   const entry = {
     id: uid(),
     bowser: 'B1',
-    date, vehicle,
-    driver: person,
+    date, vehicle: refuelOnCheck ? 'BOWSER REFUEL' : vehicle,
+    driver: refuelOnCheck ? '' : person,
     meterStart: meterStart ? parseFloat(meterStart) : '',
     meterEnd: meterEnd ? parseFloat(meterEnd) : '',
     amount: amount ? parseFloat(amount) : '',
-    subtotal: document.getElementById('e-subtotal').value || '',
+    subtotal: refuelOnCheck ? '' : (document.getElementById('e-subtotal').value || ''),
     fuelType: document.getElementById('e-fuel').value,
-    refuelLitres: refuelOn ? (document.getElementById('e-refuel-litres').value || '') : '',
-    refuelRef: refuelOn ? document.getElementById('e-refuel-ref').value : '',
+    refuelLitres: refuelOnCheck ? (document.getElementById('e-refuel-litres').value || '') : '',
+    refuelRef: refuelOnCheck ? document.getElementById('e-refuel-ref').value : '',
     notes: document.getElementById('e-notes').value.trim(),
     savedAt: new Date().toISOString()
   };
@@ -909,19 +918,20 @@ function clearEntryForm() {
   document.getElementById('e-driver').value = '';
   ['e-start','e-end','e-amount','e-subtotal','e-notes','e-refuel-litres','e-refuel-ref','e-vehicle-other','e-person-other'].forEach(id => document.getElementById(id).value = '');
   document.getElementById('e-date').value = new Date().toISOString().split('T')[0];
-  document.getElementById('e-refuel-toggle').checked = false;
-  document.getElementById('refuel-sub').style.display = 'none';
-  document.getElementById('e-refuel-litres').readOnly = false;
-  document.getElementById('e-refuel-litres').classList.remove('auto-field');
-  ['rbtn-full','rbtn-half','rbtn-custom'].forEach(id => document.getElementById(id).classList.remove('active'));
   document.getElementById('other-vehicle-row').style.display = 'none';
   document.getElementById('other-person-row').style.display = 'none';
   document.getElementById('e-amount').classList.add('auto-field');
-  // Restore vehicle/person/meter sections
+  // Restore all sections to default (fill entry) state
   document.getElementById('section-vehicle-person').style.display = 'block';
   document.getElementById('vehicle-person-block').style.display = 'block';
   document.getElementById('section-meter').style.display = 'block';
   document.getElementById('meter-block').style.display = 'block';
+  document.getElementById('section-refuel-details').style.display = 'none';
+  document.getElementById('refuel-details-block').style.display = 'none';
+  document.getElementById('e-refuel-toggle').checked = false;
+  document.getElementById('e-refuel-litres').readOnly = false;
+  document.getElementById('e-refuel-litres').classList.remove('auto-field');
+  ['rbtn-full','rbtn-half','rbtn-custom'].forEach(id => document.getElementById(id).classList.remove('active'));
   renderPersonSelect();
   renderVehicleSelect();
   autoFillMeterStart();
