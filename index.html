@@ -736,7 +736,8 @@ function renderHome() {
 }
 
 function entryCard(e) {
-  const incomplete = !e.meterStart || !e.meterEnd;
+  const isBowserRefuel = e.vehicle === 'BOWSER REFUEL' || !!e.refuelLitres;
+  const incomplete = !isBowserRefuel && (!e.meterStart || !e.meterEnd);
   const cls = incomplete ? 'incomplete' : '';
   return `<div class="log-entry ${cls}" onclick="showEntry('${e.id}')">
     <div class="log-entry-top">
@@ -947,7 +948,7 @@ function setFilter(f, btn) {
 
 function renderLog() {
   let list = [...STATE.entries].sort((a,b) => (b.date||'0000') > (a.date||'0000') ? 1 : -1);
-  if (logFilter === 'incomplete') list = list.filter(e => !e.meterStart || !e.meterEnd);
+  if (logFilter === 'incomplete') list = list.filter(e => e.vehicle !== 'BOWSER REFUEL' && !e.refuelLitres && (!e.meterStart || !e.meterEnd));
   document.getElementById('log-list').innerHTML = list.length
     ? list.map(entryCard).join('')
     : '<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">No entries found</div></div>';
